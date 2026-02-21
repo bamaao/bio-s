@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bio-green: #00D9FF;
+  --bio-dark: #0A0E27;
+  --bio-accent: #7C3AED;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-950 text-white;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-bio-green text-bio-dark font-semibold px-6 py-3 rounded-lg hover:opacity-90 transition-opacity;
+  }
+
+  .btn-secondary {
+    @apply bg-slate-700 text-white font-semibold px-6 py-3 rounded-lg hover:bg-slate-600 transition-colors;
+  }
+
+  .card {
+    @apply bg-slate-800/50 backdrop-blur-sm border border-slate-700 rounded-xl p-6;
+  }
+
+  .input {
+    @apply w-full bg-slate-900/50 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-bio-green;
+  }
+}
+
+/* Custom animations */
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(0, 217, 255, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(0, 217, 255, 0.6);
+  }
+}
+
+.pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* Anti-screenshot animation for payment success */
+@keyframes success-check {
+  0% {
+    transform: scale(0) rotate(0deg);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.2) rotate(180deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(360deg);
+    opacity: 1;
+  }
+}
+
+.success-check {
+  animation: success-check 0.6s ease-out forwards;
+}
+
+/* QR Code scanner overlay */
+.scanner-overlay {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 14, 39, 0.9) 0%,
+    rgba(10, 14, 39, 0.7) 50%,
+    rgba(10, 14, 39, 0.9) 100%
+  );
+}

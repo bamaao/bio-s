@@ -1,0 +1,27 @@
+{
+  "name": "@bio-s/test-runner",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "npm run test:contracts && npm run test:utils && npm run test:services && npm run test:e2e",
+    "test:contracts": "cd anchor-programs && anchor test --skip-local-validator",
+    "test:utils": "cd shared && npm test",
+    "test:services": "cd mobile-app && npm test",
+    "test:e2e": "npm test -- tests/**/*.test.ts",
+    "test:watch": "npm run test -- --watch",
+    "test:coverage": "npm run test -- --coverage",
+    "test:ci": "npm run test -- --coverage --ci",
+    "lint": "eslint . --ext .ts,.tsx",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.11",
+    "@types/node": "^20.10.6",
+    "@typescript-eslint/eslint-plugin": "^6.19.0",
+    "@typescript-eslint/parser": "^6.19.0",
+    "eslint": "^8.55.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.1",
+    "typescript": "^5.3.3"
+  }
+}

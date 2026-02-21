@@ -1,0 +1,36 @@
+{
+  "name": "@bio-s/merchant-sdk",
+  "version": "0.1.0",
+  "description": "Biø Merchant SDK for easy payment integration",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "jest"
+  },
+  "keywords": [
+    "solana",
+    "payment",
+    "biometric",
+    "merchant"
+  ],
+  "author": "Bio-S Team",
+  "license": "PROPRIETARY",
+  "dependencies": {
+    "@solana/web3.js": "^1.91.0",
+    "bignumber.js": "^9.1.2",
+    "qrcode.react": "^3.1.0",
+    "ws": "^8.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.6",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@types/ws": "^8.5.10",
+    "typescript": "^5.3.3"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0"
+  }
+}

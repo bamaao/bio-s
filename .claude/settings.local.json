@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(npm run build:*)",
+      "Bash(npm install:*)",
+      "Bash(npm link:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(npm test)",
+      "Bash(npm test:*)",
+      "Bash(npx tsc:*)",
+      "Bash(keytool:*)",
+      "Bash(ls:*)",
+      "Bash(bash:*)",
+      "Bash(cargo check:*)",
+      "Bash(cargo update:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "Bash(cargo build:*)",
+      "Bash(cargo run:*)",
+      "Bash(PORT=3000 cargo run:*)",
+      "Bash(curl:*)",
+      "Bash(test:*)",
+      "Bash(cargo delete cargo-lock)",
+      "Bash(cargo doc:*)",
+      "Bash(1)"
+    ]
+  }
+}

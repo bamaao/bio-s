@@ -1,0 +1,77 @@
+[workspace]
+members = ["crates/aggregator-core", "crates/aggregator-server"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Biø Team"]
+license = "MIT"
+repository = "https://github.com/bio-sol/relayer-aggregator-rust"
+
+[workspace.dependencies]
+# Async runtime
+tokio = { version = "1.35", features = ["full"] }
+tokio-util = "0.7"
+
+# Web framework
+axum = { version = "0.7", features = ["ws"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["cors", "trace"] }
+
+# Solana (use latest stable for better crypto compatibility)
+solana-sdk = "1.18"
+solana-client = "1.18"
+solana-account-decoder = "1.18"
+solana-transaction-status = "1.18"
+
+# Cryptography (compatible with Solana - use p256 0.9 which works with zeroize 1.3)
+p256 = { version = "0.9", features = ["ecdsa", "std"] }
+signature = "1.3"
+
+# Encoding
+bs58 = "0.5"
+base64 = "0.21"
+hex = "0.4"
+
+# Database
+sled = "0.34"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+tracing-appender = "0.2"
+
+# Configuration
+dotenvy = "0.15"
+config = "0.14"
+
+# Async traits
+async-trait = "0.1"
+
+# Time handling
+chrono = "0.4"
+
+# UUID
+uuid = { version = "1.6", features = ["v4", "serde"] }
+
+# Benchmarking
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.bench]
+inherits = "release"
+debug = true

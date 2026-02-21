@@ -1,0 +1,11 @@
+{
+  "name": "@bio-s/octane-relayer-rust",
+  "version": "0.1.0",
+  "description": "Biø Octane Gasless Relayer - Rust Implementation",
+  "scripts": {
+    "test": "node test-relayer.js"
+  },
+  "devDependencies": {
+    "@solana/web3.js": "^1.91.0"
+  }
+}
