@@ -19,6 +19,9 @@ import SettingsScreen from '../screens/SettingsScreen';
 import PaymentConfirmationScreen from '../screens/PaymentConfirmationScreen';
 import ChannelDetailScreen from '../screens/ChannelDetailScreen';
 
+// Components
+import MWAUIManager from '../components/MWAUIManager';
+
 // Types
 type RootStackParamList = {
   Main: undefined;
@@ -142,45 +145,47 @@ function MainTabs() {
  */
 export default function AppNavigator() {
   return (
-    <NavigationContainer>
-      <Stack.Navigator
-        screenOptions={{
-          headerStyle: {
-            backgroundColor: '#0A0E27',
-          },
-          headerTintColor: '#FFFFFF',
-          headerTitleStyle: {
-            fontWeight: 'bold',
-            fontSize: 18,
-          },
-          headerShadowVisible: false,
-          contentStyle: {
-            backgroundColor: '#0A0E27',
-          },
-        }}
-      >
-        <Stack.Screen
-          name="Main"
-          component={MainTabs}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="PaymentConfirmation"
-          component={PaymentConfirmationScreen}
-          options={{
-            title: '确认支付',
-            presentation: 'card',
+    <MWAUIManager>
+      <NavigationContainer>
+        <Stack.Navigator
+          screenOptions={{
+            headerStyle: {
+              backgroundColor: '#0A0E27',
+            },
+            headerTintColor: '#FFFFFF',
+            headerTitleStyle: {
+              fontWeight: 'bold',
+              fontSize: 18,
+            },
+            headerShadowVisible: false,
+            contentStyle: {
+              backgroundColor: '#0A0E27',
+            },
           }}
-        />
-        <Stack.Screen
-          name="ChannelDetail"
-          component={ChannelDetailScreen}
-          options={{
-            title: '通道详情',
-          }}
-        />
-      </Stack.Navigator>
-    </NavigationContainer>
+        >
+          <Stack.Screen
+            name="Main"
+            component={MainTabs}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="PaymentConfirmation"
+            component={PaymentConfirmationScreen}
+            options={{
+              title: '确认支付',
+              presentation: 'card',
+            }}
+          />
+          <Stack.Screen
+            name="ChannelDetail"
+            component={ChannelDetailScreen}
+            options={{
+              title: '通道详情',
+            }}
+          />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </MWAUIManager>
   );
 }
 

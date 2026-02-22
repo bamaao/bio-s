@@ -77,7 +77,7 @@ describe('Payment Validator', () => {
         to: '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM',
         amount: new BigNumber('-100'),
         currency: 'USDC',
-      });
+      };
 
       const result = await validator.validatePayment(params);
 

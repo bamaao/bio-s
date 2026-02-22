@@ -12,6 +12,7 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import BigNumber from 'bignumber.js';
 import { PaymentFlow, PaymentFlowConfig } from './PaymentFlow';
+import { BlockchainNetwork } from '../crosschain/CrossChainSwap';
 
 describe('PaymentFlow - Complete Integration Tests', () => {
   let paymentFlow: PaymentFlow;
@@ -231,8 +232,8 @@ describe('PaymentFlow - Complete Integration Tests', () => {
         amount: new BigNumber('10000000'), // 10 USDC
         currency: 'USDC',
         reference: 'xchain_ref_1',
-        fromNetwork: 'solana',
-        toNetwork: 'ethereum',
+        fromNetwork: BlockchainNetwork.SOLANA,
+        toNetwork: BlockchainNetwork.ETHEREUM,
         userToken: 'native',
       };
 
@@ -250,8 +251,8 @@ describe('PaymentFlow - Complete Integration Tests', () => {
         amount: new BigNumber('10000000'), // 10 USDC
         currency: 'USDC',
         reference: 'xchain_ref_2',
-        fromNetwork: 'solana',
-        toNetwork: 'bsc',
+        fromNetwork: BlockchainNetwork.SOLANA,
+        toNetwork: BlockchainNetwork.BSC,
         userToken: 'native',
       };
 
@@ -280,8 +281,8 @@ describe('PaymentFlow - Complete Integration Tests', () => {
           },
         ],
         // Even with these set, atomic batch should take priority
-        fromNetwork: 'solana',
-        toNetwork: 'ethereum',
+        fromNetwork: BlockchainNetwork.SOLANA,
+        toNetwork: BlockchainNetwork.ETHEREUM,
       };
 
       const result = await paymentFlow.executePayment(config);
@@ -296,8 +297,8 @@ describe('PaymentFlow - Complete Integration Tests', () => {
         currency: 'USDC',
         reference: 'route_test_2',
         aggregatorAddress: 'aggregator_pubkey',
-        fromNetwork: 'solana',
-        toNetwork: 'ethereum',
+        fromNetwork: BlockchainNetwork.SOLANA,
+        toNetwork: BlockchainNetwork.ETHEREUM,
         userToken: 'native',
       };
 

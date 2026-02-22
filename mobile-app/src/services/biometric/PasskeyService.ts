@@ -181,36 +181,34 @@ export class PasskeyService {
     try {
       const challenge = generateChallenge();
 
-      const credentialCreationOptions: CredentialCreationOptions = {
+      const publicKeyCredentialCreationOptions: PublicKeyCredentialCreationOptions = {
         rp: {
           name: 'Biø',
           id: window.location.hostname || 'localhost',
         },
         user: {
-          id: new Uint8Array([1, 2, 3, 4]), // Unique user ID
+          id: new Uint8Array([1, 2, 3, 4]) as BufferSource, // Unique user ID
           name: username,
           displayName: username,
         },
-        publicKey: {
-          challenge,
-          pubKeyCredParams: [
-            {
-              type: 'public-key',
-              alg: -7, // ES256 (Secp256r1)
-            },
-          ],
-          authenticatorSelection: {
-            authenticatorAttachment: 'platform',
-            userVerification: 'required',
-            requireResidentKey: false,
+        challenge: challenge as BufferSource,
+        pubKeyCredParams: [
+          {
+            type: 'public-key',
+            alg: -7, // ES256 (Secp256r1)
           },
-          attestation: 'direct',
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          userVerification: 'required',
+          requireResidentKey: false,
         },
+        attestation: 'direct',
       };
 
       // Trigger biometric enrollment
       const credential = (await navigator.credentials.create({
-        publicKey: credentialCreationOptions.publicKey,
+        publicKey: publicKeyCredentialCreationOptions,
       })) as PublicKeyCredential;
 
       if (!credential) {
@@ -219,8 +217,9 @@ export class PasskeyService {
 
       const response = credential.response as AuthenticatorAttestationResponse;
 
-      // Extract public key
-      const publicKey = extractPublicKey(response.authenticatorData);
+      // Extract public key - use getAuthenticatorData() method
+      const authenticatorData = response.getAuthenticatorData();
+      const publicKey = extractPublicKey(authenticatorData);
 
       const result: PasskeyRegistrationResult = {
         credentialId: credential.id,
@@ -261,26 +260,24 @@ export class PasskeyService {
       // Otherwise use random challenge
       const effectiveChallenge = message.length > 0 ? message : challenge;
 
-      const credentialRequestOptions: CredentialRequestOptions = {
-        publicKey: {
-          challenge: effectiveChallenge,
-          allowCredentials: credentialId
-            ? [
-                {
-                  id: base64URLToBuffer(credentialId),
-                  type: 'public-key',
-                },
-              ]
-            : undefined,
-          userVerification: 'required',
-          timeout: 60000, // 60 seconds
-        },
+      const publicKeyCredentialRequestOptions: PublicKeyCredentialRequestOptions = {
+        challenge: effectiveChallenge as BufferSource,
+        allowCredentials: credentialId
+          ? [
+              {
+                id: base64URLToBuffer(credentialId) as BufferSource,
+                type: 'public-key',
+              },
+            ]
+          : undefined,
+        userVerification: 'required',
+        timeout: 60000, // 60 seconds
       };
 
       // Trigger biometric authentication
-      const credential = (await navigator.credentials.get(
-        credentialRequestOptions
-      )) as PublicKeyCredential;
+      const credential = (await navigator.credentials.get({
+        publicKey: publicKeyCredentialRequestOptions,
+      })) as PublicKeyCredential;
 
       if (!credential) {
         throw new Error('Passkey authentication failed - no credential returned');
@@ -388,6 +385,27 @@ export class PasskeyService {
    */
   clearCredentials(): void {
     this.credentials.clear();
+  }
+
+  /**
+   * Sign a message using Secp256r1 curve via passkey
+   * 
+   * @param message - Message to sign (string or Uint8Array)
+   * @returns Base64 encoded signature
+   */
+  async signSecp256r1(message: string | Uint8Array): Promise<string> {
+    const messageBytes = typeof message === 'string'
+      ? new TextEncoder().encode(message)
+      : message;
+    
+    const result = await this.authenticate(messageBytes);
+    
+    // Convert signature to base64
+    let binary = '';
+    for (const byte of result.signature) {
+      binary += String.fromCharCode(byte);
+    }
+    return btoa(binary);
   }
 }
 

@@ -143,7 +143,7 @@ impl EnhancedChallengeManager {
         }
 
         // === Layer 3: Challenge rate limiting ===
-        self.check_challenge_rate_limits(channel_id)?;
+        self.check_challenge_rate_limits(channel_id).await?;
 
         // === Layer 4: Channel ID consistency check ===
         if challenging_state.channel_id != channel_id {
@@ -340,12 +340,12 @@ impl EnhancedChallengeManager {
     }
 
     /// Check challenge rate limits to prevent spam attacks
-    fn check_challenge_rate_limits(&self, channel_id: &str) -> Result<(), AggregatorError> {
+    async fn check_challenge_rate_limits(&self, channel_id: &str) -> Result<(), AggregatorError> {
         let now = chrono::Utc::now().timestamp();
 
         // Check minimum interval between challenges
         {
-            let last_times = self.last_challenge_time.blocking_read();
+            let last_times = self.last_challenge_time.read().await;
             if let Some(&last_time) = last_times.get(channel_id) {
                 let elapsed = now.saturating_sub(last_time);
                 if elapsed < self.config.min_challenge_interval_sec as i64 {
@@ -359,7 +359,7 @@ impl EnhancedChallengeManager {
 
         // Check maximum challenges per period
         {
-            let counts = self.challenge_counts.blocking_read();
+            let counts = self.challenge_counts.read().await;
             if let Some(&count) = counts.get(channel_id) {
                 if count >= self.config.max_challenges_per_period {
                     return Err(AggregatorError::RateLimitExceeded {
@@ -729,15 +729,15 @@ pub enum ChallengePhase {
 mod tests {
     use super::*;
     use crate::storage::MemoryStorage;
+    use base64::Engine;
+    use solana_sdk::signer::Signer;
 
     fn create_test_manager() -> EnhancedChallengeManager {
         let storage = Arc::new(MemoryStorage::new()) as Arc<dyn StorageBackend>;
 
         // Create test keypair
         let keypair = Keypair::new();
-        let mut keypair_bytes = [0u8; 64];
-        keypair_bytes[..32].copy_from_slice(&keypair.secret().to_bytes());
-        keypair_bytes[32..].copy_from_slice(&keypair.pubkey().to_bytes());
+        let keypair_bytes = keypair.to_bytes();
         let keypair_b64 = base64::engine::general_purpose::STANDARD.encode(&keypair_bytes);
 
         let config = ChallengeSecurityConfig::default();

@@ -12,6 +12,7 @@ import {
   Keypair,
   SystemProgram,
   LAMPORTS_PER_SOL,
+  Connection,
 } from '@solana/web3.js';
 import { BigNumber } from 'bignumber.js';
 import { OctaneClient } from './OctaneClient';
@@ -292,11 +293,11 @@ export class GaslessTransactionService {
     const now = Date.now();
     const timeout = 300000; // 5 minutes
 
-    for (const [txId, tx] of this.pendingTransactions) {
+    Array.from(this.pendingTransactions.entries()).forEach(([txId, tx]) => {
       if (now - tx.createdAt > timeout) {
         this.pendingTransactions.delete(txId);
       }
-    }
+    });
   }
 }
 

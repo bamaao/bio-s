@@ -14,6 +14,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BigNumber } from 'bignumber.js';
 
 // Services
 import { getChannelManager } from '../services/channels/ChannelManager';
@@ -67,7 +68,8 @@ export default function ChannelsScreen({ navigation }: ChannelsScreenProps) {
         <View style={styles.summaryDivider} />
         <View style={styles.summaryItem}>
           <Text style={styles.summaryValue}>
-            {channels.reduce((sum, ch) => sum + parseFloat(ch.userBalance), 0).toFixed(2)}
+            {/* SPEC: 必须使用 BigNumber.js 处理金额 */}
+            {channels.reduce((sum, ch) => sum.plus(new BigNumber(ch.userBalance)), new BigNumber(0)).toFixed(2)}
           </Text>
           <Text style={styles.summaryLabel}>总余额 (USDC)</Text>
         </View>

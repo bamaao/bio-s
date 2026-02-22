@@ -31,9 +31,10 @@ interface WSMessage {
 interface StateUpdateRequest {
   channel_id: string;
   nonce: number;
-  user_balance: number;
-  aggregator_balance: number;
-  merchant_balance?: number;
+  // SPEC: 金额必须使用 string 存储 BigNumber，严禁使用 number
+  user_balance: string;
+  aggregator_balance: string;
+  merchant_balance?: string;
   user_signature: string;
   merchant_signature?: string;
   timestamp: number;

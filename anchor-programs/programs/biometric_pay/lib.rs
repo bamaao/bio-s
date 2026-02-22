@@ -15,7 +15,7 @@ pub mod util;
 use instructions::*;
 pub use state::*;
 
-declare_id!("BioPaymentProgram1111111111111111111111111111");
+declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS");
 
 #[program]
 pub mod biometric_pay {

@@ -317,7 +317,7 @@ export class BLEAdvertiser {
   /**
    * Check BLE availability
    */
-  private async checkBLEAvailability(): Promise<boolean> {
+  async checkBLEAvailability(): Promise<boolean> {
     // Platform-specific implementation
     if (typeof window !== 'undefined' && (window as any).navigator?.bluetooth) {
       return true;

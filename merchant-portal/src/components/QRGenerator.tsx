@@ -2,14 +2,15 @@
 
 import { useState, useEffect } from 'react';
 import QRCode from 'qrcode.react';
+import { BigNumber } from 'bignumber.js';
 
 interface QRGeneratorProps {
-  amount?: number;
+  amount?: string;
   currency?: string;
 }
 
-export default function QRGenerator({ amount = 0, currency = 'USDC' }: QRGeneratorProps) {
-  const [inputAmount, setInputAmount] = useState(amount.toString());
+export default function QRGenerator({ amount = '0', currency = 'USDC' }: QRGeneratorProps) {
+  const [inputAmount, setInputAmount] = useState(amount);
   const [qrData, setQrData] = useState('');
   const [reference] = useState(() => generateReference());
 
@@ -18,14 +19,15 @@ export default function QRGenerator({ amount = 0, currency = 'USDC' }: QRGenerat
   }, [inputAmount, currency, reference]);
 
   const generateQRCode = () => {
-    const amountNum = parseFloat(inputAmount) || 0;
+    // SPEC: 必须使用 BigNumber.js 处理金额，严禁使用 parseFloat
+    const amountBN = new BigNumber(inputAmount || '0');
 
     // Create Solana Pay URL
     // Format: solana:<recipient>?amount=<amount>&reference=<reference>&currency=<currency>
     const recipient = process.env.NEXT_PUBLIC_MERCHANT_WALLET_ADDRESS || 'MerchantWalletAddress111111111111111111111';
 
     const params = new URLSearchParams({
-      amount: amountNum.toString(),
+      amount: amountBN.toFixed(),
       reference: reference,
       currency: currency,
     });

@@ -1,20 +1,21 @@
 [toolchain]
+solana_version = "2.0.0"
 
 [features]
 seeds = false
 skip-lint = false
 
 [programs.localnet]
-biometric_pay = "BioPaymentProgram1111111111111111111111111111"
-state_channels = "StateChannelProgram111111111111111111111111"
+biometric_pay = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS"
+state_channels = "3YmNY4yH7KiJgA3RRQGCZA1vxDG9pVVYxvBJv8v6CnME"
 
 [programs.devnet]
-biometric_pay = "BioPaymentProgram1111111111111111111111111111"
-state_channels = "StateChannelProgram111111111111111111111111"
+biometric_pay = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS"
+state_channels = "3YmNY4yH7KiJgA3RRQGCZA1vxDG9pVVYxvBJv8v6CnME"
 
 [programs.mainnet]
-biometric_pay = "BioPaymentProgram1111111111111111111111111111"
-state_channels = "StateChannelProgram111111111111111111111111"
+biometric_pay = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS"
+state_channels = "3YmNY4yH7KiJgA3RRQGCZA1vxDG9pVVYxvBJv8v6CnME"
 
 [registry]
 url = "https://api.apr.dev"

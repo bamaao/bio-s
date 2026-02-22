@@ -22,6 +22,7 @@ export interface SwapRoute {
   outputMint: string;
   inputAmount: BigNumber;
   expectedOutputAmount: BigNumber;
+  minOutputAmount: BigNumber; // Minimum output with slippage applied
   priceImpactPct: number;
   slippageBps: number; // Basis points (1 = 0.01%)
   fees: BigNumber[];
@@ -489,7 +490,7 @@ let dexManagerInstance: DEXManager | null = null;
 
 export const getDEXManager = (rpcUrl?: string): DEXManager => {
   if (!dexManagerInstance) {
-    const url = rpcUrl || import.meta.env.VITE_SOLANA_RPC_URL || 'https://api.devnet.solana.com';
+    const url = rpcUrl || 'https://api.devnet.solana.com';
     dexManagerInstance = new DEXManager(url);
   }
   return dexManagerInstance;

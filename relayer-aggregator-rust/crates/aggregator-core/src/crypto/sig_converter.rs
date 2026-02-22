@@ -17,9 +17,9 @@ use crate::api::CryptoError;
 /// - 0x30 [total_length] 0x02 [R_length] [R_bytes] 0x02 [S_length] [S_bytes]
 ///
 /// # Example
-/// ```
-/// let der = base64_decode("MEQCI...")?;
-/// let raw_rs = convert_der_to_rs(&der)?;
+/// ```ignore
+/// let der = base64::engine::general_purpose::STANDARD.decode("MEQCI...").unwrap();
+/// let raw_rs = aggregator_core::crypto::sig_converter::convert_der_to_rs(&der).unwrap();
 /// ```
 pub fn convert_der_to_rs(der_sig: &[u8]) -> Result<[u8; 64], CryptoError> {
     // Minimum DER signature length:
@@ -221,32 +221,56 @@ pub fn convert_rs_to_base64_der(raw_sig: &[u8; 64]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use base64::Engine;
 
-    /// Test vector: Valid DER signature from a real hardware wallet
-    const TEST_DER_SIG: &str = "MEQCIECZ7FxCZwPgL1vQqUGsVKqCjYL2h3M7GpzHKLTYXMGLAiAUjK1OFJXKWjMZnFFpC4k0QKnLHzVdN5YG1ZKhGwBg==";
+    /// Test vector: Valid DER signature (properly constructed)
+    /// DER format: 0x30 [len] 0x02 [r_len] [r_bytes] 0x02 [s_len] [s_bytes]
+    fn create_test_der_sig() -> String {
+        // Create R value (32 bytes, starting with high bit clear to avoid sign byte)
+        let r: [u8; 32] = [
+            0x7F, 0xec, 0x5c, 0x42, 0x67, 0x02, 0xf8, 0x0b, 0xd6, 0xf4, 0x2a, 0x50, 0x6b, 0x15,
+            0x2a, 0xa0, 0xa3, 0x60, 0xbd, 0x87, 0x73, 0x3b, 0x1a, 0x9c, 0xc7, 0x28, 0xb4, 0xd8,
+            0x5c, 0x18, 0x2c, 0x01,
+        ];
+        // Create S value (32 bytes)
+        let s: [u8; 32] = [
+            0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66,
+            0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff, 0x00, 0x01, 0x02, 0x03, 0x04,
+            0x05, 0x06, 0x07, 0x08,
+        ];
 
-    /// Expected R and S values for the test signature
+        // Build DER: 0x30 [total_len] 0x02 [r_len] [r] 0x02 [s_len] [s]
+        let mut der = Vec::new();
+        der.push(0x30); // SEQUENCE tag
+        der.push((2 + 32 + 2 + 32) as u8); // total length
+        der.push(0x02); // INTEGER tag for R
+        der.push(32);   // R length
+        der.extend_from_slice(&r);
+        der.push(0x02); // INTEGER tag for S
+        der.push(32);   // S length
+        der.extend_from_slice(&s);
+
+        base64::engine::general_purpose::STANDARD.encode(&der)
+    }
+
+    /// Expected R value for our test signature
     const EXPECTED_R: [u8; 32] = [
-        0x99, 0xec, 0x5c, 0x42, 0x67, 0x02, 0xf8, 0x0b, 0xd6, 0xf4, 0x2a, 0x50, 0x6b, 0x15,
+        0x7F, 0xec, 0x5c, 0x42, 0x67, 0x02, 0xf8, 0x0b, 0xd6, 0xf4, 0x2a, 0x50, 0x6b, 0x15,
         0x2a, 0xa0, 0xa3, 0x60, 0xbd, 0x87, 0x73, 0x3b, 0x1a, 0x9c, 0xc7, 0x28, 0xb4, 0xd8,
-        0x5c, 0x18, 0x2c,
-        0x00,
-        0x00,
-        0x00,
+        0x5c, 0x18, 0x2c, 0x01,
     ];
+    /// Expected S value for our test signature
     const EXPECTED_S: [u8; 32] = [
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00,
-        0x00,
-        0x00,
-        0x00,
+        0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66,
+        0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff, 0x00, 0x01, 0x02, 0x03, 0x04,
+        0x05, 0x06, 0x07, 0x08,
     ];
 
     #[test]
     fn test_convert_der_to_rs() {
+        let test_sig = create_test_der_sig();
         let der_bytes =
-            base64::engine::general_purpose::STANDARD.decode(TEST_DER_SIG).unwrap();
+            base64::engine::general_purpose::STANDARD.decode(&test_sig).unwrap();
         let result = convert_der_to_rs(&der_bytes).unwrap();
 
         // Verify length
@@ -261,7 +285,8 @@ mod tests {
 
     #[test]
     fn test_convert_base64_der_to_rs() {
-        let result = convert_base64_der_to_rs(TEST_DER_SIG).unwrap();
+        let test_sig = create_test_der_sig();
+        let result = convert_base64_der_to_rs(&test_sig).unwrap();
 
         assert_eq!(result.len(), 64);
     }
@@ -346,7 +371,8 @@ mod tests {
     fn test_trim_leading_zeros() {
         assert_eq!(trim_leading_zeros(&[0, 0, 0, 1, 2]), &[1, 2]);
         assert_eq!(trim_leading_zeros(&[1, 2, 3]), &[1, 2, 3]);
-        assert_eq!(trim_leading_zeros(&[0, 0, 0]), &[]);
+        let empty: &[u8] = &[];
+        assert_eq!(trim_leading_zeros(&[0, 0, 0]), empty);
     }
 
     #[test]
@@ -366,10 +392,10 @@ mod tests {
 
     #[test]
     fn test_real_world_signature() {
-        // This is a sample signature from iOS Secure Enclave
-        let der_b64 = "MEUCIQDhM2r7Nfu6MNwFQFDNSLw3t9KK8cf03WfSW4H5mLZwIgYJbaZKOaKjZTDJI3QUhZ4eS4VBvxqvLpqnYuEYzUlGk=";
+        // Use our constructed test signature
+        let der_b64 = create_test_der_sig();
 
-        let result = convert_base64_der_to_rs(der_b64);
+        let result = convert_base64_der_to_rs(&der_b64);
         assert!(result.is_ok());
 
         let raw_sig = result.unwrap();

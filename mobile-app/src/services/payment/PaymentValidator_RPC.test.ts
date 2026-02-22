@@ -10,10 +10,13 @@ import { PublicKey } from '@solana/web3.js';
 import { BigNumber } from 'bignumber.js';
 import { PaymentValidator, getPaymentValidator, resetPaymentValidator } from './PaymentValidator';
 
-// Mock functions for Connection methods
-const mockGetBalance = jest.fn();
-const mockGetParsedTokenAccounts = jest.fn();
-const mockGetMinimumBalance = jest.fn();
+// Mock functions for Connection methods with proper typing
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mockGetBalance = jest.fn() as jest.Mock<any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mockGetParsedTokenAccounts = jest.fn() as jest.Mock<any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mockGetMinimumBalance = jest.fn() as jest.Mock<any>;
 
 // Override the global Connection mock to use our spies
 const { Connection } = require('@solana/web3.js');

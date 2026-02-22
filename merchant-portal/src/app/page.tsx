@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import QRGenerator from '@/components/QRGenerator';
 import PaymentList from '@/components/PaymentList';
 import PaymentNotifications from '@/components/PaymentNotifications';
 import RealtimeStats from '@/components/RealtimeStats';
+import VoiceToggle from '@/components/VoiceToggle';
 import { Payment } from '@/types/payment';
 
 export default function DashboardPage() {
@@ -39,11 +41,17 @@ export default function DashboardPage() {
         <PaymentNotifications />
 
         {/* Header */}
-        <header className="mb-8">
-          <h1 className="text-4xl font-bold text-white mb-2">
-            Biø <span className="text-bio-green">Merchant Portal</span>
-          </h1>
-          <p className="text-slate-400">接受生物识别即时支付</p>
+        <header className="mb-8 flex justify-between items-start">
+          <div>
+            <h1 className="text-4xl font-bold text-white mb-2">
+              Biø <span className="text-bio-green">Merchant Portal</span>
+            </h1>
+            <p className="text-slate-400">接受生物识别即时支付</p>
+          </div>
+          <div className="flex items-center space-x-4">
+            {/* SPEC: 语音播报开关 */}
+            <VoiceToggle />
+          </div>
         </header>
 
         {/* Real-time Stats */}
@@ -83,6 +91,35 @@ export default function DashboardPage() {
               <p className="text-white font-semibold">余额: $500.00</p>
             </div>
           </div>
+          <div className="mt-4 pt-4 border-t border-slate-700">
+            <Link href="/settlement" className="text-bio-green hover:underline text-sm">
+              管理通道与结算 →
+            </Link>
+          </div>
+        </div>
+
+        {/* Quick Links */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+          <Link href="/settlement" className="card text-center hover:bg-slate-800/80 transition-colors">
+            <span className="text-3xl mb-2">💰</span>
+            <p className="text-white font-medium">结算管理</p>
+            <p className="text-slate-500 text-sm">通道与提现</p>
+          </Link>
+          <Link href="/analytics" className="card text-center hover:bg-slate-800/80 transition-colors">
+            <span className="text-3xl mb-2">📊</span>
+            <p className="text-white font-medium">数据统计</p>
+            <p className="text-slate-500 text-sm">经营报表</p>
+          </Link>
+          <Link href="#" className="card text-center hover:bg-slate-800/80 transition-colors">
+            <span className="text-3xl mb-2">📡</span>
+            <p className="text-white font-medium">离线收款</p>
+            <p className="text-slate-500 text-sm">BLE/NFC</p>
+          </Link>
+          <Link href="#" className="card text-center hover:bg-slate-800/80 transition-colors">
+            <span className="text-3xl mb-2">⚙️</span>
+            <p className="text-white font-medium">设置</p>
+            <p className="text-slate-500 text-sm">配置管理</p>
+          </Link>
         </div>
       </div>
     </main>

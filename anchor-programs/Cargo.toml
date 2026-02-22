@@ -5,6 +5,13 @@ members = [
 ]
 resolver = "2"
 
+[workspace.dependencies]
+blake3 = "=1.8.3"
+constant_time_eq = "=0.3.2"
+
+[workspace.metadata.cli]
+solana_version = "2.0.0"
+
 [profile.release]
 overflow-checks = true
 lto = "fat"

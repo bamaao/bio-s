@@ -7,7 +7,10 @@
 
 import BigNumber from 'bignumber.js';
 import { v4 as uuidv4 } from 'uuid';
-import AggregatorClient from '../websocket/AggregatorClient';
+import AggregatorClientManager from '../websocket/AggregatorClient';
+
+// Default aggregator URL
+const DEFAULT_AGGREGATOR_URL = 'ws://localhost:3002';
 
 // Operation types
 export enum AtomicOperationType {
@@ -53,14 +56,14 @@ export interface AtomicTransactionResult {
  * Manages atomic multi-operation transactions.
  */
 export class AtomicTransactionManager {
-  private aggregatorClient: AggregatorClient;
+  private aggregatorClient: ReturnType<typeof AggregatorClientManager.getClient>;
   private pendingTransactions: Map<string, AtomicTransactionRequest> = new Map();
   private maxOperations: number = 10;
   private maxTimeout: number = 60; // seconds
 
   constructor() {
-    this.aggregatorClient = AggregatorClient.getClient({
-      url: import.meta.env.VITE_AGGREGATOR_WS_URL || 'ws://localhost:3002',
+    this.aggregatorClient = AggregatorClientManager.getClient({
+      url: DEFAULT_AGGREGATOR_URL,
     });
   }
 
@@ -210,13 +213,13 @@ export class AtomicTransactionManager {
         nonce: currentChannel.nonce + 1,
         user_balance: finalUserBalance.toNumber(),
         aggregator_balance: finalAggregatorBalance.toNumber(),
-        user_signature,
+        user_signature: userSignature,
       },
       // Operation 2: Close channel
       {
         type: AtomicOperationType.CLOSE_CHANNEL,
         channel_id: channelId,
-        user_signature, // Same signature for both
+        user_signature: userSignature, // Same signature for both
       },
     ];
 

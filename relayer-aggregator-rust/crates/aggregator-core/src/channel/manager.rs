@@ -359,16 +359,16 @@ impl ChannelManager {
 mod tests {
     use super::*;
     use crate::storage::MemoryStorage;
-    use ed25519_dalek::Keypair as Ed25519Keypair;
+    use base64::Engine;
+    use solana_sdk::signer::keypair::Keypair as Ed25519Keypair;
+    use solana_sdk::signer::Signer;
 
     fn create_test_manager() -> ChannelManager {
         let storage = Arc::new(MemoryStorage::new());
 
         // Create a test keypair
-        let keypair = Ed25519Keypair::generate(&mut rand::rngs::OsRng);
-        let mut keypair_bytes = [0u8; 64];
-        keypair_bytes[..32].copy_from_slice(keypair.secret.as_bytes());
-        keypair_bytes[32..].copy_from_slice(keypair.public.as_bytes());
+        let keypair = Ed25519Keypair::new();
+        let keypair_bytes = keypair.to_bytes();
         let keypair_b64 = base64::engine::general_purpose::STANDARD.encode(&keypair_bytes);
 
         ChannelManager::new(storage, &keypair_b64, 86400).unwrap()

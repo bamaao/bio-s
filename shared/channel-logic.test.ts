@@ -45,7 +45,7 @@ describe('Channel Logic', () => {
   });
 
   describe('state update validation', () => {
-    it('should validate correct state update', () => {
+    it('should validate correct state update', async () => {
       const newStateUpdate = {
         channelId: mockChannel.channelId,
         nonce: 6, // Higher than current
@@ -58,12 +58,12 @@ describe('Channel Logic', () => {
         },
       };
 
-      const result = validateStateUpdate(mockChannel, newStateUpdate);
+      const result = await validateStateUpdate(mockChannel, newStateUpdate);
 
       expect(result.valid).toBe(true);
     });
 
-    it('should reject lower nonce', () => {
+    it('should reject lower nonce', async () => {
       const newStateUpdate = {
         channelId: mockChannel.channelId,
         nonce: 4, // Lower than current
@@ -76,13 +76,13 @@ describe('Channel Logic', () => {
         },
       };
 
-      const result = validateStateUpdate(mockChannel, newStateUpdate);
+      const result = await validateStateUpdate(mockChannel, newStateUpdate);
 
       expect(result.valid).toBe(false);
       expect(result.error).toContain('Nonce must increase');
     });
 
-    it('should reject broken balance invariant', () => {
+    it('should reject broken balance invariant', async () => {
       const newStateUpdate = {
         channelId: mockChannel.channelId,
         nonce: 6,
@@ -95,13 +95,13 @@ describe('Channel Logic', () => {
         },
       };
 
-      const result = validateStateUpdate(mockChannel, newStateUpdate);
+      const result = await validateStateUpdate(mockChannel, newStateUpdate);
 
       expect(result.valid).toBe(false);
       expect(result.error).toContain('Balance invariant broken');
     });
 
-    it('should reject negative user balance', () => {
+    it('should reject negative user balance', async () => {
       const newStateUpdate = {
         channelId: mockChannel.channelId,
         nonce: 6,
@@ -114,7 +114,7 @@ describe('Channel Logic', () => {
         },
       };
 
-      const result = validateStateUpdate(mockChannel, newStateUpdate);
+      const result = await validateStateUpdate(mockChannel, newStateUpdate);
 
       expect(result.valid).toBe(false);
       expect(result.error).toContain('non-negative');
@@ -299,9 +299,9 @@ describe('Channel Logic', () => {
   describe('rollback detection', () => {
     it('should detect state rollback', () => {
       const knownStates = new Map([
-        [5, { nonce: 5 }],
-        [6, { nonce: 6 }],
-        [7, { nonce: 7 }],
+        [5, { channelId: 'test', nonce: 5, userBalance: '100', aggregatorBalance: '100', timestamp: Date.now(), signatures: { user: 'sig', aggregator: 'sig' } }],
+        [6, { channelId: 'test', nonce: 6, userBalance: '100', aggregatorBalance: '100', timestamp: Date.now(), signatures: { user: 'sig', aggregator: 'sig' } }],
+        [7, { channelId: 'test', nonce: 7, userBalance: '100', aggregatorBalance: '100', timestamp: Date.now(), signatures: { user: 'sig', aggregator: 'sig' } }],
       ]);
 
       const proposedState = {
@@ -320,7 +320,7 @@ describe('Channel Logic', () => {
 
     it('should not detect rollback for higher nonce', () => {
       const knownStates = new Map([
-        [5, { nonce: 5 }],
+        [5, { channelId: 'test', nonce: 5, userBalance: '100', aggregatorBalance: '100', timestamp: Date.now(), signatures: { user: 'sig', aggregator: 'sig' } }],
       ]);
 
       const proposedState = {

@@ -82,7 +82,9 @@ impl PdaDeriver {
     /// # Returns
     /// true if the address is a PDA (off-curve), false otherwise
     pub fn is_pda(pubkey: &Pubkey) -> bool {
-        pubkey.to_bytes()[31] & 0x80 == 0 // Check if within ed25519 curve
+        // PDAs are not on the ed25519 curve
+        // Use Solana SDK's is_on_curve check
+        !pubkey.is_on_curve()
     }
 
     /// Parse a pubkey from base58 string

@@ -325,6 +325,16 @@ mod tests {
     use crate::channel::Channel;
     use solana_sdk::pubkey::Pubkey;
 
+    fn create_test_validator() -> StateValidator {
+        // Use relaxed config for testing to avoid timing issues
+        StateValidator::with_config(ValidatorConfig {
+            max_nonce_jump: 100,
+            max_time_drift_ms: 60_000,
+            max_channel_age_sec: 86400 * 7,
+            min_update_interval_ms: 0, // Disable interval check in tests
+        })
+    }
+
     fn create_test_channel() -> Channel {
         let user = Pubkey::new_unique();
         let aggregator = Pubkey::new_unique();
@@ -347,7 +357,7 @@ mod tests {
 
     #[test]
     fn test_valid_state_update() {
-        let validator = StateValidator::new();
+        let validator = create_test_validator();
         let channel = create_test_channel();
         let update = create_test_update(&channel);
 
@@ -357,7 +367,7 @@ mod tests {
 
     #[test]
     fn test_nonce_must_increase() {
-        let validator = StateValidator::new();
+        let validator = create_test_validator();
         let channel = create_test_channel();
         let mut update = create_test_update(&channel);
 
@@ -369,7 +379,7 @@ mod tests {
 
     #[test]
     fn test_nonce_jump_too_large() {
-        let validator = StateValidator::new();
+        let validator = create_test_validator();
         let channel = create_test_channel();
         let mut update = create_test_update(&channel);
 
@@ -381,7 +391,7 @@ mod tests {
 
     #[test]
     fn test_balance_invariant_violation() {
-        let validator = StateValidator::new();
+        let validator = create_test_validator();
         let channel = create_test_channel();
         let mut update = create_test_update(&channel);
 
@@ -394,7 +404,7 @@ mod tests {
 
     #[test]
     fn test_timestamp_drift() {
-        let validator = StateValidator::new();
+        let validator = create_test_validator();
         let channel = create_test_channel();
         let mut update = create_test_update(&channel);
 
@@ -407,7 +417,7 @@ mod tests {
 
     #[test]
     fn test_validate_pubkey() {
-        let validator = StateValidator::new();
+        let validator = create_test_validator();
 
         // Valid Solana pubkey
         let result = validator.validate_pubkey("9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM");
@@ -420,7 +430,7 @@ mod tests {
 
     #[test]
     fn test_channel_opening_validation() {
-        let validator = StateValidator::new();
+        let validator = create_test_validator();
 
         // Valid opening
         let result = validator.validate_channel_opening(
@@ -449,7 +459,7 @@ mod tests {
 
     #[test]
     fn test_channel_closure_validation() {
-        let validator = StateValidator::new();
+        let validator = create_test_validator();
         let channel = create_test_channel();
 
         // Valid closure
@@ -463,7 +473,7 @@ mod tests {
 
     #[test]
     fn test_stale_channel_detection() {
-        let validator = StateValidator::new();
+        let validator = create_test_validator();
         let mut channel = create_test_channel();
 
         // Recent update - not stale

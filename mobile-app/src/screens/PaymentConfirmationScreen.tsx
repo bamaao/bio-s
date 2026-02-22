@@ -23,6 +23,7 @@ import { getPasskeyService } from '../services/biometric/PasskeyService';
 import { getChannelManager, findBestChannelForPayment } from '../services/channels/ChannelManager';
 import { createGaslessTransactionService } from '../services/octane/GaslessTransaction';
 import { getPaymentValidator } from '../services/payment/PaymentValidator';
+import { PublicKey } from '@solana/web3.js';
 
 // Components
 import BiometricPrompt from '../components/BiometricPrompt';
@@ -128,9 +129,13 @@ export default function PaymentConfirmationScreen({ route, navigation }: Props) 
     try {
       const gaslessService = createGaslessTransactionService();
 
+      // TODO: Get actual user wallet address
+      const userPubkey = new PublicKey('11111111111111111111111111111111');
+      const recipientPubkey = new PublicKey(recipient);
+
       const result = await gaslessService.sendGaslessPayment({
-        from: 'UserAddress',
-        to: recipient,
+        from: userPubkey,
+        to: recipientPubkey,
         amount: amountBig,
         currency,
       });

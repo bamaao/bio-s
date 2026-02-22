@@ -301,16 +301,17 @@ pub struct ChallengeStatus {
 mod tests {
     use super::*;
     use crate::storage::MemoryStorage;
+    use base64::Engine;
     use solana_sdk::pubkey::Pubkey;
+    use solana_sdk::signer::keypair::Keypair;
+    use solana_sdk::signer::Signer;
 
     fn create_test_challenge_manager() -> ChallengeManager {
         let storage = Arc::new(MemoryStorage::new()) as Arc<dyn StorageBackend>;
 
         // Create a test keypair
-        let keypair = ed25519_dalek::Keypair::generate(&mut rand::rngs::OsRng);
-        let mut keypair_bytes = [0u8; 64];
-        keypair_bytes[..32].copy_from_slice(keypair.secret.as_bytes());
-        keypair_bytes[32..].copy_from_slice(keypair.public.as_bytes());
+        let keypair = Keypair::new();
+        let keypair_bytes = keypair.to_bytes();
         let keypair_b64 = base64::engine::general_purpose::STANDARD.encode(&keypair_bytes);
 
         // Create transaction builder

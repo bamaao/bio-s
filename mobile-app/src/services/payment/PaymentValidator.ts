@@ -332,7 +332,7 @@ export class PaymentValidator {
       let totalBalance = new BigNumber(0);
 
       for (const accountInfo of tokenAccounts.value) {
-        const parsedData = accountInfo.account.data.parsed as ParsedAccountData;
+        const parsedData = accountInfo.account.data.parsed as { info?: { tokenAmount?: { uiAmountString?: string } } };
         if (parsedData?.info?.tokenAmount) {
           const amount = parsedData.info.tokenAmount;
           if (amount.uiAmountString) {

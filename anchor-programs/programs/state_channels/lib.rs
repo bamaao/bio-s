@@ -14,7 +14,7 @@ pub mod state;
 use instructions::*;
 pub use state::*;
 
-declare_id!("StateChannelProgram111111111111111111111111");
+declare_id!("3YmNY4yH7KiJgA3RRQGCZA1vxDG9pVVYxvBJv8v6CnME");
 
 #[program]
 pub mod state_channels {

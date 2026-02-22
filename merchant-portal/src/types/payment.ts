@@ -17,7 +17,8 @@ export interface Payment {
 }
 
 export interface PaymentRequest {
-  amount: number;
+  // SPEC: 金额必须使用 string 存储 BigNumber，严禁使用 number
+  amount: string;
   currency: string;
   reference: string;
   memo?: string;

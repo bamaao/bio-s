@@ -40,35 +40,42 @@ pub struct SettleChannel<'info> {
 }
 
 pub fn handler(ctx: Context<SettleChannel>) -> Result<()> {
-    let channel = &mut ctx.accounts.channel;
     let clock = Clock::get()?;
+
+    // Read channel data first to avoid borrow conflicts
+    let user_balance = ctx.accounts.channel.user_balance;
+    let balance_lamports = ctx.accounts.channel.balance_lamports;
+    let challenge_deadline = ctx.accounts.channel.challenge_deadline;
 
     // Verify challenge period has expired
     require!(
-        clock.unix_timestamp >= channel.challenge_deadline,
+        clock.unix_timestamp >= challenge_deadline,
         ChannelError::ChallengePeriodNotExpired
     );
 
+    // Calculate aggregator balance
+    let aggregator_balance = balance_lamports - user_balance;
+
     // Transfer funds to user
-    if channel.user_balance > 0 {
-        **ctx.accounts.channel.to_account_info().try_borrow_mut_lamports()? -= channel.user_balance;
-        **ctx.accounts.user.to_account_info().try_borrow_mut_lamports()? += channel.user_balance;
+    if user_balance > 0 {
+        **ctx.accounts.channel.to_account_info().try_borrow_mut_lamports()? -= user_balance;
+        **ctx.accounts.user.to_account_info().try_borrow_mut_lamports()? += user_balance;
     }
 
     // Transfer remaining funds to aggregator
-    let aggregator_balance = channel.balance_lamports - channel.user_balance;
     if aggregator_balance > 0 {
         **ctx.accounts.channel.to_account_info().try_borrow_mut_lamports()? -= aggregator_balance;
         **ctx.accounts.aggregator.to_account_info().try_borrow_mut_lamports()? += aggregator_balance;
     }
 
     // Mark channel as closed
+    let channel = &mut ctx.accounts.channel;
     channel.status = ChannelStatus::Closed;
     channel.last_updated = clock.unix_timestamp;
 
     msg!(
         "Channel settled: User received={}, Aggregator received={}",
-        channel.user_balance,
+        user_balance,
         aggregator_balance
     );
 

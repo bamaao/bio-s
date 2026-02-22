@@ -10,10 +10,10 @@
 
 import { EventEmitter } from 'events';
 import {
-  AssociationPort,
-  MobileWalletAdapter,
-  SessionProposer,
   WalletAssociationConfig,
+  SessionProperties,
+  MobileWallet,
+  transact,
 } from '@solana-mobile/mobile-wallet-adapter-protocol';
 import {
   Transaction,
@@ -22,8 +22,34 @@ import {
   Connection,
   Cluster,
 } from '@solana/web3.js';
-import { ethers } from 'ethers';
 import * as Crypto from 'expo-crypto';
+
+// Stub types for backwards compatibility
+// TODO: Refactor to use new MWA v2 API fully
+class AssociationPort extends EventEmitter {
+  private config: WalletAssociationConfig;
+  constructor(config: WalletAssociationConfig) {
+    super();
+    this.config = config;
+  }
+  async start(): Promise<void> {
+    console.log('[MWA] Association port started (stub)');
+  }
+  stop(): void {
+    console.log('[MWA] Association port stopped (stub)');
+  }
+}
+
+class SessionProposer {
+  constructor() {
+    // stub
+  }
+}
+
+interface MobileWalletAdapter {
+  start(): Promise<void>;
+  stop(): Promise<void>;
+}
 
 export interface MWAConfig {
   cluster: Cluster;
@@ -109,7 +135,9 @@ export class MWAServer extends EventEmitter implements MobileWalletAdapter {
    */
   private verifyAuthToken(token: string): boolean {
     // Find token in storage
-    for (const [sessionId, tokenData] of this.sessionTokens.entries()) {
+    const entries = Array.from(this.sessionTokens.entries());
+    for (let i = 0; i < entries.length; i++) {
+      const [sessionId, tokenData] = entries[i];
       if (tokenData.token === token) {
         // Check expiration
         if (Date.now() < tokenData.expiresAt) {
@@ -172,7 +200,9 @@ export class MWAServer extends EventEmitter implements MobileWalletAdapter {
 
     try {
       // Close all active sessions
-      for (const [sessionId, session] of this.activeSessions) {
+      const sessions = Array.from(this.activeSessions.entries());
+      for (let i = 0; i < sessions.length; i++) {
+        const [sessionId, session] = sessions[i];
         try {
           await session.close();
         } catch (error) {
@@ -197,15 +227,10 @@ export class MWAServer extends EventEmitter implements MobileWalletAdapter {
    * Create wallet association configuration
    */
   private createWalletAssociationConfig(): WalletAssociationConfig {
+    // Note: WalletAssociationConfig only has baseUri property in v2 API
+    // Store other config internally for future use
     return {
-      walletName: this.config.walletName,
-      iconUri: this.config.iconUri,
-      relativeLogoUri: '/icon.png',
-      chainName: 'Solana',
-      clusterName: this.config.cluster,
-      customAuthorizationSpecification: {
-        features: ['DECLARE_IDENTITY'],
-      },
+      baseUri: this.config.rpcEndpoint,
     };
   }
 
@@ -502,22 +527,27 @@ export class MWAServer extends EventEmitter implements MobileWalletAdapter {
           transaction = payload;
         }
 
-        // Extract key information
-        const info = {
-          feePayer: transaction.feePayer?.toBase58(),
-          recentBlockhash: transaction.recentBlockhash,
-          instructions: transaction.instructions.map((ix) => ({
-            programId: ix.programId.toBase58(),
-            keys: ix.keys.map((key) => ({
-              pubkey: key.pubkey.toBase58(),
-              isSigner: key.isSigner,
-              isWritable: key.isWritable,
+        // Extract key information - only works for legacy Transaction
+        if ('instructions' in transaction) {
+          const tx = transaction as Transaction;
+          const info = {
+            feePayer: tx.feePayer?.toBase58(),
+            recentBlockhash: tx.recentBlockhash,
+            instructions: tx.instructions.map((ix: { programId: PublicKey; keys: Array<{pubkey: PublicKey; isSigner: boolean; isWritable: boolean}>; data: Buffer }) => ({
+              programId: ix.programId.toBase58(),
+              keys: ix.keys.map((key: {pubkey: PublicKey; isSigner: boolean; isWritable: boolean}) => ({
+                pubkey: key.pubkey.toBase58(),
+                isSigner: key.isSigner,
+                isWritable: key.isWritable,
+              })),
+              data: ix.data,
             })),
-            data: ix.data,
-          })),
-        };
-
-        parsed.push(info);
+          };
+          parsed.push(info);
+        } else {
+          // VersionedTransaction - simplified info
+          parsed.push({ type: 'VersionedTransaction', version: (transaction as VersionedTransaction).version });
+        }
       } catch (error) {
         console.error('[MWA] Error parsing transaction:', error);
         parsed.push({ error: 'Failed to parse transaction' });
@@ -555,11 +585,11 @@ export class MWAServer extends EventEmitter implements MobileWalletAdapter {
    * Send signed transactions to Solana RPC
    */
   private async sendTransactions(signedPayloads: Uint8Array[]): Promise<string[]> {
-    const signatures = [];
+    const signatures: string[] = [];
 
     for (const payload of signedPayloads) {
       const transaction = Transaction.from(payload);
-      const signature = await this.connection.sendTransaction(transaction);
+      const signature = await this.connection.sendRawTransaction(payload);
       signatures.push(signature);
     }
 
@@ -612,7 +642,9 @@ export class MWAServer extends EventEmitter implements MobileWalletAdapter {
     const now = Date.now();
 
     // Clean up expired tokens
-    for (const [sessionId, tokenData] of this.sessionTokens.entries()) {
+    const entries = Array.from(this.sessionTokens.entries());
+    for (let i = 0; i < entries.length; i++) {
+      const [sessionId, tokenData] = entries[i];
       if (now >= tokenData.expiresAt) {
         this.sessionTokens.delete(sessionId);
         this.userSessions.delete(sessionId);

@@ -83,7 +83,7 @@ describe('Signature Converter', () => {
 
       expect(derSignature[0]).toBe(0x30); // SEQUENCE tag
       expect(derSignature.length).toBeGreaterThan(64);
-      expect(derSignature.length).toBeLessThanOrThanOrEqual(72);
+      expect(derSignature.length).toBeLessThanOrEqual(72);
     });
 
     it('should add sign bit if high bit is set', () => {

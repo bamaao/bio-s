@@ -9,7 +9,12 @@
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "types": ["jest", "node"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "target": "ES2020"
   },
   "include": [
     "src/**/*",

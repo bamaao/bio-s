@@ -1,86 +1,366 @@
-# Dependencies
+# 🌐 Bio-S 项目完整 .gitignore 配置
+# 适用于多技术栈的完整项目
+
+# ========================================
+# 📦 依赖管理
+# ========================================
 node_modules/
 .pnp/
 .pnp.js
+.npm/
+.yarn/
+.yarnrc.yml
+package-lock.json
+yarn.lock
 
-# Testing
+# ========================================
+# 🧪 测试相关
+# ========================================
 coverage/
+.nyc_output/
 *.log
+*.log.*
+jest-*.json
+test-results/
+__tests__/__snapshots__/
 
-# Production
+# ========================================
+# 🏗️ 构建产物
+# ========================================
+# 通用构建目录
 dist/
 build/
-.next/
 out/
+lib/
+.release/
+*.bundle
 
-# Misc
-.DS_Store
-*.pem
-
-# Debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Local env files
-.env
-.env*.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# Vercel
-.vercel
-
-# TypeScript
-*.tsbuildinfo
-next-env.d.ts
+# Next.js
+.next/
+.next/
+.cache/
+.nuxt/
 
 # React Native
 .expo/
 .expo-shared/
-ios/Pods/
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.keystore
-android/app/debug
-android/app/release
-android/.gradle
-android/gradle
-android/local.properties
-android/**/GeneratedPluginRegistrant.java
-.packages
+ios/build/
+android/app/build/
+android/build/
 
+# Rust
+target/
+**/target/
+Cargo.lock
+.rustc_info.json
+.rustup/
+.cargo/
+
+# ========================================
+# 🔐 环境配置和密钥
+# ========================================
+.env
+.env.*
+!.env.example
+!.env.local.example
+!.env.development.example
+!.env.production.example
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.envrc
+.secret
+.secrets
+*.key
+*.pem
+*.crt
+*.cert
+*.pub
+*.private
+wallet-keypair.json
+*.json.bak
+
+# ========================================
+# 📱 移动端特定
+# ========================================
+# Android
+.gradle/
+*.apk
+*.aab
+*.ap_
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+android/local.properties
+android/.gradle/
+android/*/build/
+android/app/debug/
+android/app/release/
+android/captures/
+
+# iOS
+*.xcworkspace
+*.xcuserdatad
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/
+build/
+DerivedData/
+*.ipa
+*.dSYM.zip
+*.dSYM/
+
+# React Native
+*.orig.*
+.packages
+.watchmanconfig
+
+# ========================================
+# 🔗 区块链相关
+# ========================================
+# Anchor/Solana
+.anchor/
+.anchor/*/
+.program/
+target/deploy/
+target/idl/
+target/verifiable/
+*.so
+*.dylib
+*.dll
+*.key
+*.json.save
+solana-test-validator.log
+
+# Wallets and Keys
+id.json
+wallet.json
+*.keypair
+*.keypair.json
+*.keypair.bak
+
+# ========================================
+# 💾 数据库和缓存
+# ========================================
 # WatermelonDB
 *.db
 *.db-shm
 *.db-wal
 
-# Anchor
-.anchor/
-target/
-**/*.rs.bk
-*.so
+# Redis
+dump.rdb
+appendonly.aof
 
-# Rust
-Cargo.lock
+# PostgreSQL
+*.sql~
+*.pgsql~
 
+# ========================================
+# 🛠️ 开发工具
+# ========================================
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-
-# OS
+.DS_Store
 Thumbs.db
+desktop.ini
 
-./merchant-portal/node_modules/
-./mobile-app/node_modules/
-./relayer-aggregator-rust/target/
-./relayer-octane-rust/target/
-./notification-service/target/
-./shared/node_modules/
-./sdk/packages/merchant-sdk/node_modules/
+# Editors
+*.sublime-project
+*.sublime-workspace
+*.code-workspace
+
+# Debuggers
+*.core
+*.pdb
+*.dSYM/
+
+# ========================================
+# 📊 日志和监控
+# ========================================
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+*.log
+logs/
+
+# Monitoring
+*.profile
+*.trace
+*.perf
+
+# ========================================
+# ☁️ 云平台和部署
+# ========================================
+# Vercel
+.vercel/
+
+# Docker
+.dockerignore
+docker-compose.override.yml
+
+# Kubernetes
+*.kubeconfig
+*.k8s.yaml
+
+# AWS
+.aws/
+*.pem
+*.key
+
+# ========================================
+# 📦 包管理器缓存
+# ========================================
+# npm
+.npm/_cacache/
+.npm/_logs/
+
+# yarn
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# pnpm
+.pnpm-store/
+node_modules/.cache/
+
+# ========================================
+# 🎨 设计和资源
+# ========================================
+# 图片优化缓存
+.next/cache/images/
+.cache/
+
+# Figma
+*.fig
+
+# ========================================
+# 🧪 特定测试文件
+# ========================================
+# Jest
+jest.config.js.save
+jest.setup.js.save
+
+# Integration tests
+e2e/
+test-e2e/
+__e2e__/
+
+# ========================================
+# 🚀 性能和优化
+# ========================================
+# Bundle analysis
+*.html
+*.json.gz
+.stats.json
+
+# Source maps
+*.map
+*.js.map
+*.css.map
+
+# ========================================
+# 📋 临时文件
+# ========================================
+tmp/
+temp/
+*.tmp
+*.temp
+.swp
+.swo
+*~
+
+# ========================================
+# 🎯 项目特定忽略
+# ========================================
+# Bio-S 特定文件
+*.stackdump
+bash.exe.stackdump
+
+# 文档生成
+docs/_build/
+*.pdf
+*.epub
+
+# 部署相关
+.deploy/
+*.deploy/
+
+# ========================================
+# ⚠️ 安全相关 (重要!)
+# ========================================
+# 私钥和敏感配置
+*.private-key
+*.secret-key
+*.api-key
+credentials.json
+secrets.json
+config/secrets/
+**/secrets/
+
+# 签名和证书
+*.sig
+*.signature
+*.asc
+pgp/
+gpg/
+
+# ========================================
+# 🔄 版本控制辅助
+# ========================================
+# Merge artifacts
+*.orig
+*.BACKUP.*
+*.BASE.*
+*.LOCAL.*
+*.REMOTE.*
+
+# ========================================
+# 📱 平台特定
+# ========================================
+# Windows
+[Oo]bj/
+[Bb]in/
+[Dd]ebug/
+[Rr]elease/
+*.sdf
+*.opensdf
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# macOS
+**/.DS_Store
+**/._*
+**/.Spotlight-V100
+**/.Trashes
+**/.fseventsd
+
+# Linux
+*~
+*.swp
+*.swo
+
+# ========================================
+# 🎯 最终清理规则
+# ========================================
+# 忽略所有隐藏文件(除.gitignore本身)
+**/.*
+
+# 但保留重要的隐藏文件
+!.gitignore
+!.gitattributes
+!.github/
+!.gitlab/
+!.vscode/
+!.idea/

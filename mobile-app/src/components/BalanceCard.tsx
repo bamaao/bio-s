@@ -6,6 +6,7 @@
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { BigNumber } from 'bignumber.js';
 
 interface BalanceCardProps {
   balance: string;
@@ -26,7 +27,8 @@ export default function BalanceCard({
         <Text style={styles.currency}>{currency}</Text>
       </View>
 
-      {parseFloat(channelBalance) > 0 && (
+      {/* SPEC: 必须使用 BigNumber.js 处理金额，严禁使用原生 number */}
+      {new BigNumber(channelBalance).isGreaterThan(0) && (
         <View style={styles.channelInfo}>
           <View style={styles.channelBadge}>
             <Text style={styles.channelBadgeText}>💰 通道余额</Text>

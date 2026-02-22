@@ -13,17 +13,22 @@
 
 import { PublicKey } from '@solana/web3.js';
 import BigNumber from 'bignumber.js';
-import AggregatorClient from '../websocket/AggregatorClient';
+import AggregatorClientManager from '../websocket/AggregatorClient';
 import { ChannelManager, Channel, ChannelStatus } from '../channels/ChannelManager';
 import { PasskeyService } from '../biometric/PasskeyService';
 import DirectPaymentHandler from './DirectPayment';
 import { AtomicTransactionManager } from './AtomicTransaction';
 import { getDEXManager } from '../dex/DEXManager';
-import { getCrossChainManager } from '../crosschain/CrossChainSwap';
+import { getCrossChainManager, BlockchainNetwork } from '../crosschain/CrossChainSwap';
 
-// Configuration
-const DEFAULT_AGGREGATOR = import.meta.env.VITE_DEFAULT_AGGREGATOR_ADDRESS || '';
-const AGGREGATOR_WS_URL = import.meta.env.VITE_AGGREGATOR_WS_URL || 'ws://localhost:3002';
+// Configuration defaults
+const DEFAULT_AGGREGATOR: string = '';
+const AGGREGATOR_WS_URL = 'ws://localhost:3002';
+const DEFAULT_RPC_URL = 'https://api.devnet.solana.com';
+const DEFAULT_IS_MAINNET = false;
+
+// Type alias for client
+type AggregatorClient = ReturnType<typeof AggregatorClientManager.getClient>;
 
 export interface PaymentFlowConfig {
   merchantAddress: string;
@@ -44,8 +49,8 @@ export interface PaymentFlowConfig {
   slippageTolerance?: number; // Slippage tolerance in basis points (100 = 1%)
 
   // Cross-chain support
-  fromNetwork?: string; // Source blockchain network
-  toNetwork?: string; // Destination blockchain network
+  fromNetwork?: BlockchainNetwork; // Source blockchain network
+  toNetwork?: BlockchainNetwork; // Destination blockchain network
 }
 
 export interface BatchPaymentItem {
@@ -80,24 +85,26 @@ export class PaymentFlow {
 
   constructor() {
     this.channelManager = new ChannelManager();
-    this.aggregatorClient = AggregatorClient.getClient({
+    this.aggregatorClient = AggregatorClientManager.getClient({
       url: AGGREGATOR_WS_URL,
     });
     this.passkeyService = new PasskeyService();
     this.directPaymentHandler = new DirectPaymentHandler(
-      import.meta.env.VITE_SOLANA_RPC_URL || 'https://api.devnet.solana.com',
-      import.meta.env.VITE_IS_MAINNET === 'true'
+      DEFAULT_RPC_URL,
+      DEFAULT_IS_MAINNET
     );
     this.atomicManager = new AtomicTransactionManager();
-    this.dexManager = getDEXManager(
-      import.meta.env.VITE_SOLANA_RPC_URL || 'https://api.devnet.solana.com'
-    );
+    this.dexManager = getDEXManager(DEFAULT_RPC_URL);
     this.crossChainManager = getCrossChainManager({
       rpcEndpoints: {
-        solana: import.meta.env.VITE_SOLANA_RPC_URL || 'https://api.devnet.solana.com',
-        ethereum: import.meta.env.VITE_ETHEREUM_RPC_URL,
-        bsc: import.meta.env.VITE_BSC_RPC_URL,
-        polygon: import.meta.env.VITE_POLYGON_RPC_URL,
+        [BlockchainNetwork.SOLANA]: DEFAULT_RPC_URL,
+        [BlockchainNetwork.ETHEREUM]: '',
+        [BlockchainNetwork.BSC]: '',
+        [BlockchainNetwork.POLYGON]: '',
+        [BlockchainNetwork.ARBITRUM]: '',
+        [BlockchainNetwork.OPTIMISM]: '',
+        [BlockchainNetwork.AVALANCHE]: '',
+        [BlockchainNetwork.FANTOM]: '',
       },
     });
   }
@@ -225,7 +232,7 @@ export class PaymentFlow {
 
       // Step 6: Sign with Secp256r1 (passkey/biometric)
       console.log('[PaymentFlow] Requesting biometric signature');
-      const userSignature = await this.passkeyService.signSecp256r1(stateMessage);
+      const userSignature = await this.passkeyService.signSecp256r1(new Uint8Array(stateMessage));
 
       // Step 7: Send to aggregator
       console.log('[PaymentFlow] Sending state update to aggregator');
@@ -238,8 +245,8 @@ export class PaymentFlow {
       const updateResult = await this.aggregatorClient.sendStateUpdate({
         channel_id: channel.channelId,
         nonce: newNonce,
-        user_balance: newUserBalance.toNumber(),
-        aggregator_balance: newAggregatorBalance.toNumber(),
+        user_balance: newUserBalance.toFixed(),
+        aggregator_balance: newAggregatorBalance.toFixed(),
         user_signature: userSignature,
         timestamp: Date.now(),
         reference: config.reference,
@@ -259,11 +266,12 @@ export class PaymentFlow {
       // );
 
       // Step 9: Update local state
-      await this.channelManager.updateChannel({
+      this.channelManager.saveChannelState({
         ...channel,
         nonce: newNonce,
         userBalance: newUserBalance.toFixed(),
         aggregatorBalance: newAggregatorBalance.toFixed(),
+        lastUpdated: Date.now(),
       });
 
       console.log('[PaymentFlow] Payment successful');
@@ -323,12 +331,13 @@ export class PaymentFlow {
 
     // No active channel, create new one
     console.log('[PaymentFlow] No active channel, creating new one');
-    return await this.channelManager.openChannel({
+    const result = await this.channelManager.openChannel({
       userAddress,
       aggregatorAddress,
       initialBalance: '100000000', // 100 USDC default
       userPercentage: 100,
     });
+    return result.channel;
   }
 
   /**
@@ -354,10 +363,10 @@ export class PaymentFlow {
         userPercentage: 100,
       });
 
-      console.log('[PaymentFlow] New channel opened:', newChannel.channelId);
+      console.log('[PaymentFlow] New channel opened:', newChannel.channel.channelId);
 
       // Retry payment with new channel
-      config.channelId = newChannel.channelId;
+      config.channelId = newChannel.channel.channelId;
       return await this.executePayment(config);
     } catch (error) {
       console.error('[PaymentFlow] Failed to open new channel:', error);
@@ -522,18 +531,17 @@ export class PaymentFlow {
 
       // Get user signature for the batch
       const stateMessage = this.createBatchStateMessage(config.batchPayments, config.channelId);
-      const userSignature = await this.passkeyService.signSecp256r1(stateMessage);
+      const _userSignature = await this.passkeyService.signSecp256r1(new Uint8Array(stateMessage));
 
       // Execute atomic batch payment
       const result = await this.atomicManager.createBatchPayment(
         config.batchPayments,
-        config.channelId,
-        userSignature
+        config.channelId
       );
 
       return {
         success: result.success,
-        signature: result.signature,
+        signature: result.tx_id,
         channelId: config.channelId,
         error: result.error,
         paymentMethod: 'atomic_batch',

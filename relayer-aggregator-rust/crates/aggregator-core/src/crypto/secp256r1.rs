@@ -18,7 +18,7 @@ impl Secp256r1Verifier {
     /// Verify a Secp256r1 signature
     ///
     /// # Arguments
-    /// * `user_pubkey` - User's Solana public key (contains the Secp256r1 key data)
+    /// * `user_pubkey` - User's Solana public key (contains the x-coordinate of Secp256r1 key)
     /// * `message` - Message that was signed
     /// * `signature_b64` - Base64-encoded DER signature
     ///
@@ -28,7 +28,7 @@ impl Secp256r1Verifier {
     /// # Process
     /// 1. Decode base64 signature
     /// 2. Convert DER to raw R||S format (64 bytes)
-    /// 3. Extract Secp256r1 public key from Solana pubkey
+    /// 3. Try both possible y-coordinates (even and odd) for verification
     /// 4. Verify signature against message
     pub fn verify(
         user_pubkey: &Pubkey,
@@ -38,28 +38,40 @@ impl Secp256r1Verifier {
         // Step 1: Decode base64 signature
         let signature_raw = convert_base64_der_to_rs(signature_b64)?;
 
-        // Step 2: Extract Secp256r1 public key from Solana pubkey
-        let verifying_key = Self::extract_verifying_key(user_pubkey)?;
-
-        // Step 3: Create signature object from raw bytes
-        // Use the Signature trait's from_bytes method
+        // Step 2: Create signature object from raw bytes
         let signature_bytes: [u8; 64] = signature_raw.try_into()
             .map_err(|_| CryptoError::InvalidSignatureFormat("Signature must be 64 bytes".to_string()))?;
         let signature = Signature::from_bytes(&signature_bytes)
             .map_err(|e| CryptoError::InvalidSignatureFormat(e.to_string()))?;
 
-        // Step 4: Verify signature
-        verifying_key
-            .verify(message, &signature)
-            .map_err(|e| CryptoError::VerificationFailed(e.to_string()))?;
+        // Step 3: Try both possible y-coordinates for the public key
+        let bytes = user_pubkey.as_ref();
+        let mut compressed_key = [0u8; 33];
+        compressed_key[1..].copy_from_slice(bytes);
 
-        Ok(())
+        // Try even y-coordinate (0x02)
+        compressed_key[0] = 0x02;
+        if let Ok(verifying_key) = VerifyingKey::from_sec1_bytes(&compressed_key) {
+            if verifying_key.verify(message, &signature).is_ok() {
+                return Ok(());
+            }
+        }
+
+        // Try odd y-coordinate (0x03)
+        compressed_key[0] = 0x03;
+        if let Ok(verifying_key) = VerifyingKey::from_sec1_bytes(&compressed_key) {
+            if verifying_key.verify(message, &signature).is_ok() {
+                return Ok(());
+            }
+        }
+
+        Err(CryptoError::VerificationFailed("Signature verification failed with both y-coordinates".to_string()))
     }
 
     /// Extract Secp256r1 verifying key from Solana pubkey
     ///
-    /// Solana pubkeys are 32 bytes. When used for Secp256r1, they contain
-    /// the compressed or uncompressed public key bytes.
+    /// Solana pubkeys are 32 bytes. We try both possible y-coordinates
+    /// (even and odd) since only x is stored.
     ///
     /// # Arguments
     /// * `pubkey` - Solana public key
@@ -69,18 +81,17 @@ impl Secp256r1Verifier {
     fn extract_verifying_key(pubkey: &Pubkey) -> Result<VerifyingKey, CryptoError> {
         let bytes = pubkey.as_ref();
 
-        // Try as compressed key first (33 bytes with prefix)
-        // Solana pubkeys are 32 bytes, so we need to add the compressed prefix
+        // Build compressed key - try even y first (0x02), then odd (0x03)
         let mut compressed_key = [0u8; 33];
-        compressed_key[0] = 0x02; // Even y-coordinate
         compressed_key[1..].copy_from_slice(bytes);
 
-        // Try with even y-coordinate prefix
+        // Try even y-coordinate
+        compressed_key[0] = 0x02;
         if let Ok(key) = VerifyingKey::from_sec1_bytes(&compressed_key) {
             return Ok(key);
         }
 
-        // Try with odd y-coordinate prefix
+        // Try odd y-coordinate
         compressed_key[0] = 0x03;
         VerifyingKey::from_sec1_bytes(&compressed_key).map_err(|e| {
             CryptoError::InvalidPublicKey(format!(
@@ -103,16 +114,31 @@ impl Secp256r1Verifier {
         message: &[u8],
         signature_raw: &[u8; 64],
     ) -> Result<(), CryptoError> {
-        let verifying_key = Self::extract_verifying_key(user_pubkey)?;
-
         let signature = Signature::from_bytes(signature_raw)
             .map_err(|e| CryptoError::InvalidSignatureFormat(e.to_string()))?;
 
-        verifying_key
-            .verify(message, &signature)
-            .map_err(|e| CryptoError::VerificationFailed(e.to_string()))?;
+        // Try both possible y-coordinates for the public key
+        let bytes = user_pubkey.as_ref();
+        let mut compressed_key = [0u8; 33];
+        compressed_key[1..].copy_from_slice(bytes);
 
-        Ok(())
+        // Try even y-coordinate (0x02)
+        compressed_key[0] = 0x02;
+        if let Ok(verifying_key) = VerifyingKey::from_sec1_bytes(&compressed_key) {
+            if verifying_key.verify(message, &signature).is_ok() {
+                return Ok(());
+            }
+        }
+
+        // Try odd y-coordinate (0x03)
+        compressed_key[0] = 0x03;
+        if let Ok(verifying_key) = VerifyingKey::from_sec1_bytes(&compressed_key) {
+            if verifying_key.verify(message, &signature).is_ok() {
+                return Ok(());
+            }
+        }
+
+        Err(CryptoError::VerificationFailed("Signature verification failed with both y-coordinates".to_string()))
     }
 
     /// Verify batch of signatures efficiently
@@ -171,11 +197,49 @@ impl Secp256r1Signer {
         use p256::ecdsa::Signature;
         let signature: Signature = self.signing_key.sign(message);
 
-        // Convert to bytes (p256 signatures are 64 bytes: r||s)
+        // Get raw signature bytes (64 bytes: r||s)
         let sig_bytes = signature.as_ref();
 
+        // Convert to DER format
+        let r = &sig_bytes[0..32];
+        let s = &sig_bytes[32..64];
+
+        // Build DER encoding
+        let mut der = Vec::new();
+
+        // Trim leading zeros and add sign byte if needed
+        fn encode_integer(value: &[u8]) -> Vec<u8> {
+            let mut trimmed: &[u8] = value;
+            // Remove leading zeros
+            while trimmed.len() > 1 && trimmed[0] == 0 {
+                trimmed = &trimmed[1..];
+            }
+            // Add sign byte if high bit is set
+            if trimmed[0] & 0x80 != 0 {
+                let mut with_sign = vec![0u8];
+                with_sign.extend_from_slice(trimmed);
+                with_sign
+            } else {
+                trimmed.to_vec()
+            }
+        }
+
+        let r_der = encode_integer(r);
+        let s_der = encode_integer(s);
+
+        // Build DER structure
+        let total_len = 2 + r_der.len() + 2 + s_der.len();
+        der.push(0x30); // SEQUENCE
+        der.push(total_len as u8);
+        der.push(0x02); // INTEGER (R)
+        der.push(r_der.len() as u8);
+        der.extend_from_slice(&r_der);
+        der.push(0x02); // INTEGER (S)
+        der.push(s_der.len() as u8);
+        der.extend_from_slice(&s_der);
+
         // Encode as base64
-        let b64 = base64::engine::general_purpose::STANDARD.encode(sig_bytes);
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&der);
 
         Ok(b64)
     }
@@ -206,19 +270,19 @@ impl Secp256r1Signer {
 
     /// Get Solana pubkey representation
     ///
-    /// This extracts the 32-byte x-coordinate for use as a Solana pubkey
+    /// This extracts the 32-byte x-coordinate for use as a Solana pubkey.
     pub fn pubkey(&self) -> Pubkey {
         let verifying_key = self.signing_key.verifying_key();
-        let encoded_point = verifying_key.to_encoded_point(false);
+        let encoded_point = verifying_key.to_encoded_point(true); // compressed format
 
-        // For uncompressed keys, extract the x-coordinate (bytes 1-33)
-        // For compressed keys, extract bytes 1-33
         let bytes = encoded_point.as_bytes();
+        // bytes[0] is 0x02 (even y) or 0x03 (odd y)
+        // bytes[1..33] is the x-coordinate
 
-        // Skip the prefix byte (0x04 for uncompressed, 0x02/0x03 for compressed)
-        let pubkey_bytes = &bytes[1..33];
+        let mut pubkey_bytes = [0u8; 32];
+        pubkey_bytes.copy_from_slice(&bytes[1..33]);
 
-        Pubkey::try_from(pubkey_bytes).expect("Invalid pubkey length")
+        Pubkey::try_from(&pubkey_bytes[..]).expect("Invalid pubkey length")
     }
 }
 
@@ -249,7 +313,7 @@ mod tests {
 
         // Verify
         let result = Secp256r1Verifier::verify(&pubkey, message, &signature_b64);
-        assert!(result.is_ok());
+        assert!(result.is_ok(), "Verification failed: {:?}", result);
     }
 
     #[test]
@@ -263,7 +327,7 @@ mod tests {
 
         // Verify raw
         let result = Secp256r1Verifier::verify_raw(&pubkey, message, &signature_raw);
-        assert!(result.is_ok());
+        assert!(result.is_ok(), "Verification failed: {:?}", result);
     }
 
     #[test]
@@ -284,21 +348,31 @@ mod tests {
         let signer1 = Secp256r1Signer::new();
         let signer2 = Secp256r1Signer::new();
 
+        let pubkey1 = signer1.pubkey();
+        let pubkey2 = signer2.pubkey();
+
         let message = b"batch test";
         let sig1 = signer1.sign(message).unwrap();
         let sig2 = signer2.sign(message).unwrap();
 
+        // First verify individually to ensure both work
+        let result1 = Secp256r1Verifier::verify(&pubkey1, message, &sig1);
+        let result2 = Secp256r1Verifier::verify(&pubkey2, message, &sig2);
+        assert!(result1.is_ok(), "Individual verify 1 error: {:?}", result1);
+        assert!(result2.is_ok(), "Individual verify 2 error: {:?}", result2);
+
+        // Now test batch verification
         let results = Secp256r1Verifier::verify_batch(
             vec![
-                (&signer1.pubkey(), message, sig1.as_str()),
-                (&signer2.pubkey(), message, sig2.as_str()),
+                (&pubkey1, message.as_slice(), sig1.as_str()),
+                (&pubkey2, message.as_slice(), sig2.as_str()),
             ]
             .into_iter(),
         );
 
         assert!(results.len() == 2);
-        assert!(results[0].is_ok());
-        assert!(results[1].is_ok());
+        assert!(results[0].is_ok(), "Result 0 error: {:?}", results[0]);
+        assert!(results[1].is_ok(), "Result 1 error: {:?}", results[1]);
     }
 
     #[test]

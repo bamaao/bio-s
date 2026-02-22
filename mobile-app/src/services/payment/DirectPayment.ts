@@ -10,7 +10,7 @@ import { Connection, Keypair } from '@solana/web3.js';
 import BigNumber from 'bignumber.js';
 import { PasskeyService } from '../biometric/PasskeyService';
 import { OctaneClient } from '../octane/OctaneClient';
-import { createTransferInstruction, getAssociatedTokenAddress, getOrCreateAssociatedTokenAccountInstruction, TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { createTransferInstruction, getAssociatedTokenAddress, createAssociatedTokenAccountInstruction, TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID } from '@solana/spl-token';
 
 // USDC Mint on Devnet
 const USDC_MINT_DEVNET = new PublicKey('Gh9ZwEmdLJ8DscKLTkadXfL8PyKvBvYxpvMLTBsGizBz');
@@ -47,7 +47,11 @@ export class DirectPaymentHandler {
   constructor(rpcUrl: string, isMainnet: boolean = false) {
     this.connection = new Connection(rpcUrl, 'confirmed');
     this.passkeyService = new PasskeyService();
-    this.octaneClient = new OctaneClient();
+    this.octaneClient = new OctaneClient({
+      endpoint: rpcUrl,
+      timeout: 30000,
+      maxRetries: 3,
+    });
     this.isMainnet = isMainnet;
   }
 
@@ -80,14 +84,14 @@ export class DirectPaymentHandler {
 
       // Step 5: Request biometric signature
       console.log('[DirectPayment] Requesting biometric signature');
-      const signature = await this.passkeyService.signSecp256r1(
+      const authResult = await this.passkeyService.authenticate(
         serializedTransaction
       );
 
       // Step 6: Add signature to transaction
       transaction.addSignature(
         new PublicKey(config.recipient), // This would be user's pubkey
-        Buffer.from(signature)
+        Buffer.from(authResult.signature)
       );
 
       // Step 7: Submit transaction
@@ -128,11 +132,8 @@ export class DirectPaymentHandler {
 
     const transaction = new Transaction();
 
-    // Add reference if provided
-    if (config.reference) {
-      const referencePubkey = new PublicKey(config.reference);
-      transaction.keys.push({ pubkey: referencePubkey, isSigner: false, isWritable: false });
-    }
+    // Add reference key through instruction if provided
+    // Note: references are handled at the instruction level in Solana Pay
 
     if (isUSDC) {
       // USDC Token Transfer
@@ -143,11 +144,11 @@ export class DirectPaymentHandler {
       const recipientATA = await getAssociatedTokenAddress(usdcMint, recipient);
 
       // Check if sender ATA exists, if not add instruction to create it
-      const senderATAAccount = await this.connection.getAccountInformation(senderATA).catch(() => null);
+      const senderATAAccount = await this.connection.getAccountInfo(senderATA).catch(() => null);
 
       if (!senderATAAccount) {
         transaction.add(
-          getOrCreateAssociatedTokenAccountInstruction(
+          createAssociatedTokenAccountInstruction(
             userPublicKey,
             senderATA,
             userPublicKey,
@@ -157,11 +158,11 @@ export class DirectPaymentHandler {
       }
 
       // Check if recipient ATA exists
-      const recipientATAAccount = await this.connection.getAccountInformation(recipientATA).catch(() => null);
+      const recipientATAAccount = await this.connection.getAccountInfo(recipientATA).catch(() => null);
 
       if (!recipientATAAccount) {
         transaction.add(
-          getOrCreateAssociatedTokenAccountInstruction(
+          createAssociatedTokenAccountInstruction(
             userPublicKey,
             recipientATA,
             recipient,
@@ -314,7 +315,7 @@ export class DirectPaymentHandler {
     );
 
     // Convert lamports to SOL/USDC equivalent
-    return new BigNumber(fee || 0);
+    return new BigNumber(fee.value || 0);
   }
 
   /**
@@ -360,14 +361,17 @@ export class DirectPaymentHandler {
  */
 let directPaymentInstance: DirectPaymentHandler | null = null;
 
+// Default configuration
+const DEFAULT_RPC_URL = 'https://api.devnet.solana.com';
+const DEFAULT_IS_MAINNET = false;
+
 export const getDirectPaymentHandler = (
   rpcUrl?: string,
   isMainnet?: boolean
 ): DirectPaymentHandler => {
   if (!directPaymentInstance) {
-    const url =
-      rpcUrl || import.meta.env.VITE_SOLANA_RPC_URL || 'https://api.devnet.solana.com';
-    const mainnet = isMainnet || import.meta.env.VITE_IS_MAINNET === 'true';
+    const url = rpcUrl || DEFAULT_RPC_URL;
+    const mainnet = isMainnet || DEFAULT_IS_MAINNET;
 
     directPaymentInstance = new DirectPaymentHandler(url, mainnet);
   }

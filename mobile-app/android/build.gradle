@@ -7,6 +7,8 @@ buildscript {
         compileSdkVersion = 34
         targetSdkVersion = 34
         ndkVersion = "25.1.8937393"
+        hermesEnabled = true
+        kotlinVersion = "1.8.0"
     }
     repositories {
         google()
@@ -34,6 +36,10 @@ allprojects {
         // Solana Mobile Maven repository
         maven {
             url "https://maven.solana.com/public/beta/solana-public-beta-maven/"
+            allowInsecureProtocol = true
+        }
+        maven {
+            url "https://repo1.maven.org/maven2/"
         }
     }
 }

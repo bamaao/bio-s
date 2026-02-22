@@ -55,7 +55,7 @@ export default function ScanScreen({ navigation }: ScanScreenProps) {
         return;
       }
 
-      const { recipient, amount, reference, memo, currency } = result.data!;
+      const { recipient, amount, reference, memo, currency, label } = result.data!;
 
       // Validate parsed data
       if (!amount) {
@@ -64,7 +64,7 @@ export default function ScanScreen({ navigation }: ScanScreenProps) {
           recipient: recipient.toBase58(),
           reference,
           aggregatorAddress: memo,
-          merchantLabel: label,
+          merchantLabel: label || '商家',
           currency: currency || 'USDC',
         });
 

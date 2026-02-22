@@ -120,7 +120,7 @@ export class CrossChainSwapManager {
 
       // Generate secret and hash
       const secret = this.generateSecret();
-      const secretHash = this.hashSecret(secret);
+      const secretHash = await this.hashSecret(secret);
 
       // Store swap details
       this.activeSwaps.set(request.swapId, request);
@@ -264,7 +264,7 @@ export class CrossChainSwapManager {
       const secret = this.hexToBuffer(secretHex);
 
       // Verify secret hash matches expected
-      const expectedHash = this.hashSecret(secret);
+      const expectedHash = await this.hashSecret(secret);
       const swap = this.activeSwaps.get(swapId);
 
       if (!swap) {
@@ -419,8 +419,9 @@ export class CrossChainSwapManager {
   }
 
   private async hashSecret(secret: Uint8Array): Promise<string> {
-    // Use SHA-256
-    const hashBuffer = await crypto.subtle.digest('SHA-256', secret);
+    // Use SHA-256 - convert to ArrayBuffer for crypto.subtle compatibility
+    const buffer = secret.buffer.slice(secret.byteOffset, secret.byteOffset + secret.byteLength) as ArrayBuffer;
+    const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
   }

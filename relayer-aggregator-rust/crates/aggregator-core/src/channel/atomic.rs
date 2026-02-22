@@ -242,8 +242,8 @@ impl AtomicTransactionManager {
 
                         // Verify balance invariant
                         let total = (*user_balance).saturating_add(*aggregator_balance);
-                        if let Some(merchant_bal) = operation.get_merchant_balance() {
-                            let total_with_merchant = total.saturating_add(merchant_bal);
+                        if let AtomicOperation::StateUpdate { merchant_balance: Some(merchant_bal), .. } = operation {
+                            let total_with_merchant = total.saturating_add(*merchant_bal);
                             if total_with_merchant != channel.balance_lamports {
                                 return Ok(AtomicTransactionResult {
                                     tx_id: request.tx_id.clone(),
@@ -447,7 +447,6 @@ impl AtomicOperation {
 mod tests {
     use super::*;
     use crate::storage::MemoryStorage;
-    use aggregator_core::storage::StorageBackend;
 
     #[tokio::test]
     async fn test_atomic_transaction_validation() {

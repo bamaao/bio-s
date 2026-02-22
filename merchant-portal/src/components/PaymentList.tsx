@@ -1,6 +1,7 @@
 'use client';
 
 import { Payment } from '@/types/payment';
+import { BigNumber } from 'bignumber.js';
 
 interface PaymentListProps {
   payments: Payment[];
@@ -40,7 +41,8 @@ function PaymentItem({ payment }: { payment: Payment }) {
   };
 
   const formatAmount = (amount: string, currency: string) => {
-    return `${currency} ${parseFloat(amount).toFixed(2)}`;
+    // SPEC: 必须使用 BigNumber.js 处理金额，严禁使用 parseFloat
+    return `${currency} ${new BigNumber(amount).toFixed(2)}`;
   };
 
   const formatTime = (timestamp: number) => {

@@ -368,17 +368,26 @@ export async function encryptPrivateKey(
   // SECURITY: Generate random IV
   const iv = await Crypto.getRandomBytesAsync(12);
 
-  // SECURITY: Encrypt using AES-256-GCM
-  const ciphertext = await Crypto.encrypt(
-    privateKey,
-    { key: keyDerivation, iv, algorithm: 'aes-256-gcm' }
+  // SECURITY: Encrypt using Web Crypto API (AES-256-GCM)
+  const cryptoKey = await globalThis.crypto.subtle.importKey(
+    'raw',
+    keyDerivation,
+    { name: 'AES-GCM' },
+    false,
+    ['encrypt']
+  );
+
+  const ciphertext = await globalThis.crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: iv.buffer.slice(iv.byteOffset, iv.byteOffset + iv.byteLength) as ArrayBuffer },
+    cryptoKey,
+    privateKey.buffer.slice(privateKey.byteOffset, privateKey.byteOffset + privateKey.byteLength) as ArrayBuffer
   );
 
   // Encode as JSON for storage
   const encryptedData = {
     salt: bufferToBase64(salt),
     iv: bufferToBase64(iv),
-    ciphertext: bufferToBase64(ciphertext),
+    ciphertext: bufferToBase64(new Uint8Array(ciphertext)),
     algorithm: 'aes-256-gcm',
     keyDerivation: 'SHA256',
   };
@@ -425,14 +434,23 @@ export async function decryptPrivateKey(
     saltAndPassphrase
   );
 
-  // SECURITY: Decrypt
+  // SECURITY: Decrypt using Web Crypto API
   try {
-    const decrypted = await Crypto.decrypt(
-      ciphertext,
-      { key: keyDerivation, iv, algorithm: 'aes-256-gcm' }
+    const cryptoKey = await globalThis.crypto.subtle.importKey(
+      'raw',
+      keyDerivation,
+      { name: 'AES-GCM' },
+      false,
+      ['decrypt']
     );
 
-    return decrypted;
+    const decrypted = await globalThis.crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: iv.buffer.slice(iv.byteOffset, iv.byteOffset + iv.byteLength) as ArrayBuffer },
+      cryptoKey,
+      ciphertext.buffer.slice(ciphertext.byteOffset, ciphertext.byteOffset + ciphertext.byteLength) as ArrayBuffer
+    );
+
+    return new Uint8Array(decrypted);
   } catch (error) {
     throw new Error('Decryption failed - invalid passphrase or corrupted data');
   }

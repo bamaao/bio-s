@@ -5,7 +5,7 @@
  */
 
 use anchor_lang::prelude::*;
-use anchor_spl::token::{self, Token, TokenAccount, Transfer};
+use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 
 use crate::{
     error::BioPayError,
@@ -74,7 +74,7 @@ pub fn handler(
     );
 
     // Check and reset daily limit if needed
-    if user.last_payment_timestamp > 0 && should_reset_daily_limit(user.last_payment_timestamp) {
+    if user.last_payment_timestamp > 0 && should_reset_daily_limit(user.last_payment_timestamp)? {
         user.daily_amount_paid = 0;
     }
 

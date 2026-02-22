@@ -346,11 +346,13 @@ mod tests {
         let storage = SledStorage::open_temporary().unwrap();
 
         let user = Pubkey::new_unique();
-        let aggregator = Pubkey::new_unique();
+        let aggregator1 = Pubkey::new_unique();
+        let aggregator2 = Pubkey::new_unique();
 
-        // Create multiple channels for the same user
-        let channel1 = Channel::new(user, aggregator, 1_000_000, 86400);
-        let channel2 = Channel::new(user, aggregator, 2_000_000, 86400);
+        // Create multiple channels for the same user with different aggregators
+        // to ensure unique channel IDs
+        let channel1 = Channel::new(user, aggregator1, 1_000_000, 86400);
+        let channel2 = Channel::new(user, aggregator2, 2_000_000, 86400);
 
         storage.save_channel(&channel1).await.unwrap();
         storage.save_channel(&channel2).await.unwrap();

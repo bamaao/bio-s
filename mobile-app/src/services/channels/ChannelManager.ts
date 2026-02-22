@@ -9,6 +9,10 @@ import { PublicKey } from '@solana/web3.js';
 import { Channel, ChannelStatus } from '@shared/channel-logic';
 import { BigNumber } from 'bignumber.js';
 
+// Re-export for convenience  
+export type { Channel };
+export { ChannelStatus };
+
 export interface ChannelConfig {
   userAddress: string;
   aggregatorAddress: string;
@@ -177,6 +181,16 @@ export class ChannelManager {
   }
 
   /**
+   * Save updated channel state locally
+   *
+   * @param channel - Updated channel data
+   */
+  saveChannelState(channel: Channel): void {
+    this.activeChannels.set(channel.channelId, channel);
+    console.log('[ChannelManager] Channel state saved:', channel.channelId);
+  }
+
+  /**
    * Close channel (initiate challenge period)
    *
    * @param channelId - Channel address
@@ -263,6 +277,15 @@ export class ChannelManager {
   getChannelsForAggregator(aggregatorAddress: string): Channel[] {
     return this.getActiveChannels().filter(
       (ch) => ch.aggregator === aggregatorAddress
+    );
+  }
+
+  /**
+   * Get channels for a specific user
+   */
+  getUserChannels(userAddress: string): Channel[] {
+    return Array.from(this.activeChannels.values()).filter(
+      (ch) => ch.user === userAddress
     );
   }
 
